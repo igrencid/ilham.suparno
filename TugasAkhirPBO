@@ -1,0 +1,162 @@
+package gui;
+
+import javax.swing.*;
+import java.awt.*;
+import java.io.File;
+import java.io.FileWriter;
+import java.util.Date;
+
+/* ===== ABSTRACT CLASS ===== */
+abstract class MetodePembayaran {
+    public abstract String prosesPembayaran(int total);
+}
+
+/* ===== IMPLEMENTASI ===== */
+class PembayaranCash extends MetodePembayaran {
+    @Override
+    public String prosesPembayaran(int total) {
+        return "Metode : CASH<br>Total : Rp " + total + "<br>Pembayaran berhasil";
+    }
+}
+
+class PembayaranTransfer extends MetodePembayaran {
+    @Override
+    public String prosesPembayaran(int total) {
+        return "Metode : TRANSFER<br>Total : Rp " + total + "<br>Rek: 123-456-789";
+    }
+}
+
+class PembayaranEWallet extends MetodePembayaran {
+    @Override
+    public String prosesPembayaran(int total) {
+        return "Metode : E-WALLET<br>Total : Rp " + total;
+    }
+}
+
+/* ===== GUI ===== */
+public class BelanjaOnlineGUI extends JFrame {
+
+    private JTextField txtProduk, txtHarga, txtJumlah;
+    private JTextArea txtOutput;
+    private JComboBox<String> cmbPembayaran;
+
+    public BelanjaOnlineGUI() {
+        setTitle("IGRENC.ID");
+        setSize(500, 550);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        JPanel panel = new JPanel(new GridLayout(6, 2, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+
+        panel.add(new JLabel("Produk"));
+        txtProduk = new JTextField();
+        panel.add(txtProduk);
+
+        panel.add(new JLabel("Harga"));
+        txtHarga = new JTextField();
+        panel.add(txtHarga);
+
+        panel.add(new JLabel("Jumlah"));
+        txtJumlah = new JTextField();
+        panel.add(txtJumlah);
+
+        panel.add(new JLabel("Pembayaran"));
+        cmbPembayaran = new JComboBox<>(new String[]{"Cash", "Transfer", "E-Wallet"});
+        panel.add(cmbPembayaran);
+
+        JButton btnProses = new JButton("Proses");
+        JButton btnHTML = new JButton("Simpan HTML");
+
+        panel.add(btnProses);
+        panel.add(btnHTML);
+
+        add(panel, BorderLayout.NORTH);
+
+        txtOutput = new JTextArea();
+        txtOutput.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        txtOutput.setEditable(false);
+        add(new JScrollPane(txtOutput), BorderLayout.CENTER);
+
+        btnProses.addActionListener(e -> proses());
+        btnHTML.addActionListener(e -> simpanHTML());
+    }
+
+    private void proses() {
+        try {
+            String produk = txtProduk.getText().trim();
+            int harga = Integer.parseInt(txtHarga.getText().trim());
+            int jumlah = Integer.parseInt(txtJumlah.getText().trim());
+
+            if (produk.isEmpty()) throw new Exception();
+
+            int total = harga * jumlah;
+
+            MetodePembayaran bayar =
+                    cmbPembayaran.getSelectedIndex() == 0 ? new PembayaranCash() :
+                    cmbPembayaran.getSelectedIndex() == 1 ? new PembayaranTransfer() :
+                    new PembayaranEWallet();
+
+            txtOutput.setText(
+                    "===== STRUK PEMBAYARAN =====\n" +
+                    "Produk : " + produk + "\n" +
+                    "Harga  : " + harga + "\n" +
+                    "Jumlah : " + jumlah + "\n" +
+                    "----------------------------\n" +
+                    "Total  : Rp " + total + "\n" +
+                    "----------------------------\n" +
+                    bayar.prosesPembayaran(total).replace("<br>", "\n")
+            );
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Input tidak valid!", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    /* ===== SIMPAN KE HTML ===== */
+    private void simpanHTML() {
+        try {
+            if (txtOutput.getText().isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Belum ada data!");
+                return;
+            }
+
+            String userHome = System.getProperty("user.home");
+            File file = new File(userHome + "/Downloads/struk_pembayaran.html");
+
+            FileWriter writer = new FileWriter(file);
+
+            // HTML header
+            writer.write("<!DOCTYPE html>\n");
+            writer.write("<html lang='id'>\n<head>\n<meta charset='UTF-8'>\n<title>Struk Pembayaran</title>\n");
+            writer.write("<style>\nbody{font-family:monospace;background:#f4f4f4;}\n");
+            writer.write(".struk{width:400px;margin:30px auto;background:white;padding:20px;border:1px solid #000;}\n");
+            writer.write("h2{text-align:center;}</style>\n</head>\n<body>\n<div class='struk'>\n<h2>IGRENC.ID</h2>\n<p>\n");
+
+            // isi struk
+            writer.write(txtOutput.getText().replace("\n", "<br>"));
+
+            // footer dengan tanggal
+            writer.write("</p>\n<hr>\n<small>Tanggal: " + new Date() + "</small>\n");
+
+            // tutup HTML
+            writer.write("</div>\n</body>\n</html>\n");
+
+            writer.close();
+
+            // buka otomatis di browser
+            Desktop.getDesktop().browse(file.toURI());
+
+            JOptionPane.showMessageDialog(this, "HTML berhasil disimpan & dibuka!");
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Gagal menyimpan HTML!");
+            e.printStackTrace();
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> new BelanjaOnlineGUI().setVisible(true));
+    }
+}
